@@ -1,0 +1,200 @@
+{
+  "info": {
+    "_postman_id": "ceylon-escape-api-v1",
+    "name": "Ceylon Escape REST API",
+    "description": "Complete API collection for the Ceylon Escape Sri Lankan Tourism, Hotel Booking & Tour Guide Platform.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health & Public",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+        },
+        {
+          "name": "Homepage Aggregate Data",
+          "request": { "method": "GET", "url": "{{baseUrl}}/public/home" }
+        },
+        {
+          "name": "Submit Contact Message",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Amaya Silva\",\n  \"email\": \"amaya@example.com\",\n  \"subject\": \"10-day Sri Lanka itinerary\",\n  \"message\": \"Looking for recommendations across Kandy, Ella, and Galle.\"\n}"
+            },
+            "url": "{{baseUrl}}/contact"
+          }
+        },
+        {
+          "name": "Subscribe Newsletter",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"traveler@example.com\"\n}" },
+            "url": "{{baseUrl}}/newsletter"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Register User",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Nadeesha Silva\",\n  \"email\": \"nadeesha@example.com\",\n  \"password\": \"Password123!\",\n  \"role\": \"tourist\",\n  \"country\": \"United Kingdom\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@ceylonescape.lk\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Get Current User",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": { "method": "POST", "url": "{{baseUrl}}/auth/logout" }
+        }
+      ]
+    },
+    {
+      "name": "Destinations, Hotels & Guides",
+      "item": [
+        {
+          "name": "List Destinations",
+          "request": { "method": "GET", "url": "{{baseUrl}}/destinations?province=Central&limit=10" }
+        },
+        {
+          "name": "Get Destination Details",
+          "request": { "method": "GET", "url": "{{baseUrl}}/destinations/sigiriya" }
+        },
+        {
+          "name": "List Approved Hotels",
+          "request": { "method": "GET", "url": "{{baseUrl}}/hotels?starCategory=4" }
+        },
+        {
+          "name": "List Approved Tour Guides",
+          "request": { "method": "GET", "url": "{{baseUrl}}/guides?language=English" }
+        }
+      ]
+    },
+    {
+      "name": "Bookings, Favourites & Reviews",
+      "item": [
+        {
+          "name": "Check Hotel Availability",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hotel-bookings/availability?hotelId=<HOTEL_ID>&checkInDate=2027-01-10&checkOutDate=2027-01-13"
+          }
+        },
+        {
+          "name": "Create Hotel Booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": \"<HOTEL_ID>\",\n  \"roomId\": \"<ROOM_ID>\",\n  \"checkInDate\": \"2027-01-10\",\n  \"checkOutDate\": \"2027-01-13\",\n  \"guests\": 2,\n  \"roomsBooked\": 1\n}"
+            },
+            "url": "{{baseUrl}}/hotel-bookings"
+          }
+        },
+        {
+          "name": "Create Guide Booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"guideId\": \"<GUIDE_ID>\",\n  \"destinationId\": \"<DEST_ID>\",\n  \"tourDate\": \"2027-01-15\",\n  \"durationType\": \"daily\",\n  \"durationValue\": 2,\n  \"numberOfTourists\": 2,\n  \"tourPackage\": \"Cultural & Heritage\"\n}"
+            },
+            "url": "{{baseUrl}}/guide-bookings"
+          }
+        },
+        {
+          "name": "Toggle Favourite",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"targetType\": \"Destination\",\n  \"targetId\": \"<DEST_ID>\"\n}"
+            },
+            "url": "{{baseUrl}}/favourites"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Admin Dashboard Analytics",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/admin/dashboard"
+          }
+        },
+        {
+          "name": "Approve Hotel",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"approved\"\n}" },
+            "url": "{{baseUrl}}/admin/hotels/<HOTEL_ID>/approval"
+          }
+        },
+        {
+          "name": "Admin Activity Logs",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/admin/activity-logs"
+          }
+        }
+      ]
+    }
+  ]
+}

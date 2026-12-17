@@ -1,0 +1,81 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: ['./index.html', './src/**/*.{js,jsx}'],
+  theme: {
+    extend: {
+      colors: {
+        forest: {
+          DEFAULT: '#14362B',
+          50: '#EDF4F1',
+          100: '#D4E6DF',
+          200: '#A9CDC0',
+          300: '#76B09C',
+          400: '#498E77',
+          500: '#2D6A4F',
+          600: '#1B4332',
+          700: '#14362B',
+          800: '#0E271F',
+          900: '#081813',
+        },
+        ivory: {
+          DEFAULT: '#FAF8F5',
+          50: '#FFFFFF',
+          100: '#FAF8F5',
+          200: '#F4EFE6',
+          300: '#EBE3D5',
+        },
+        sand: {
+          DEFAULT: '#E8DFD1',
+          100: '#F5F0E8',
+          200: '#E8DFD1',
+          300: '#D8CBB8',
+          400: '#BFA98E',
+        },
+        teal: {
+          DEFAULT: '#0F766E',
+          400: '#2DD4BF',
+          500: '#14B8A6',
+          600: '#0D9488',
+          700: '#0F766E',
+          800: '#115E59',
+        },
+        gold: {
+          DEFAULT: '#C59B43',
+          100: '#F9F1DD',
+          200: '#EFE0B9',
+          300: '#E2C67E',
+          400: '#D4AF37',
+          500: '#C59B43',
+          600: '#B08832',
+          700: '#8A6824',
+        },
+        luxury: {
+          forest: '#20392C',
+          deep: '#151F19',
+          ivory: '#F7F4EB',
+          champagne: '#C9B580',
+          sand: '#D9D3C4',
+        },
+        ocean: {
+          deep: '#123B56',
+          coastal: '#367E9C',
+          sky: '#80B8CF',
+          ice: '#E3F1F5',
+          ivory: '#F8F6EE',
+          champagne: '#D6B873',
+        },
+      },
+      fontFamily: {
+        sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+        display: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+        serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+        nav: ['"DM Sans"', 'Inter', 'system-ui', 'sans-serif'],
+      },
+      boxShadow: {
+        soft: '0 10px 30px -10px rgba(20, 54, 43, 0.08)',
+        card: '0 4px 20px -2px rgba(20, 54, 43, 0.06)',
+      },
+    },
+  },
+  plugins: [],
+};
