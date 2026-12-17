@@ -1,71 +1,74 @@
 import { Suspense, lazy } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import PublicLayout from '../layouts/PublicLayout';
-import TouristLayout from '../layouts/TouristLayout';
-import HotelLayout from '../layouts/HotelLayout';
-import GuideLayout from '../layouts/GuideLayout';
-import AdminLayout from '../layouts/AdminLayout';
 import ProtectedRoute from './ProtectedRoute';
 import RoleBasedRoute from './RoleBasedRoute';
-import Loader from '../components/common/Loader';
+import { PageSkeleton } from '../components/common/Loader';
+import { routeLoaders } from '../utils/prefetch';
 
-// Public Pages (lazy-loaded for optimal initial bundle size)
-const Home = lazy(() => import('../pages/public/Home'));
-const Explore = lazy(() => import('../pages/public/Explore'));
-const Destinations = lazy(() => import('../pages/public/Destinations'));
-const DestinationDetails = lazy(() => import('../pages/public/DestinationDetails'));
-const Hotels = lazy(() => import('../pages/public/Hotels'));
-const HotelDetails = lazy(() => import('../pages/public/HotelDetails'));
-const Guides = lazy(() => import('../pages/public/Guides'));
-const GuideDetails = lazy(() => import('../pages/public/GuideDetails'));
-const About = lazy(() => import('../pages/public/About'));
-const Contact = lazy(() => import('../pages/public/Contact'));
-const PrivacyPolicy = lazy(() => import('../pages/public/PrivacyPolicy'));
-const TermsConditions = lazy(() => import('../pages/public/TermsConditions'));
-const NotFound = lazy(() => import('../pages/public/NotFound'));
+// Lazy-loaded role portal layouts (reduces public visitor initial JS bundle)
+const TouristLayout = lazy(routeLoaders.touristLayout);
+const HotelLayout = lazy(routeLoaders.hotelLayout);
+const GuideLayout = lazy(routeLoaders.guideLayout);
+const AdminLayout = lazy(routeLoaders.adminLayout);
+
+// Public Pages (lazy-loaded & hover-prefetched via shared routeLoaders)
+const Home = lazy(routeLoaders.home);
+const Explore = lazy(routeLoaders.explore);
+const Destinations = lazy(routeLoaders.destinations);
+const DestinationDetails = lazy(routeLoaders.destinationDetails);
+const Hotels = lazy(routeLoaders.hotels);
+const HotelDetails = lazy(routeLoaders.hotelDetails);
+const Guides = lazy(routeLoaders.guides);
+const GuideDetails = lazy(routeLoaders.guideDetails);
+const About = lazy(routeLoaders.about);
+const Contact = lazy(routeLoaders.contact);
+const PrivacyPolicy = lazy(routeLoaders.privacyPolicy);
+const TermsConditions = lazy(routeLoaders.termsConditions);
+const NotFound = lazy(routeLoaders.notFound);
 
 // Auth Pages
-const Login = lazy(() => import('../pages/auth/Login'));
-const Register = lazy(() => import('../pages/auth/Register'));
-const ForgotPassword = lazy(() => import('../pages/auth/ForgotPassword'));
+const Login = lazy(routeLoaders.login);
+const Register = lazy(routeLoaders.register);
+const ForgotPassword = lazy(routeLoaders.forgotPassword);
 
 // Tourist Pages
-const TouristDashboard = lazy(() => import('../pages/tourist/TouristDashboard'));
-const MyBookings = lazy(() => import('../pages/tourist/MyBookings'));
-const MyFavourites = lazy(() => import('../pages/tourist/MyFavourites'));
-const Profile = lazy(() => import('../pages/tourist/Profile'));
+const TouristDashboard = lazy(routeLoaders.touristDashboard);
+const MyBookings = lazy(routeLoaders.myBookings);
+const MyFavourites = lazy(routeLoaders.myFavourites);
+const Profile = lazy(routeLoaders.touristProfile);
 
 // Hotel Partner Pages
-const HotelDashboard = lazy(() => import('../pages/hotel/HotelDashboard'));
-const ManageHotel = lazy(() => import('../pages/hotel/ManageHotel'));
-const ManageRooms = lazy(() => import('../pages/hotel/ManageRooms'));
-const HotelBookings = lazy(() => import('../pages/hotel/HotelBookings'));
-const HotelProfile = lazy(() => import('../pages/hotel/HotelProfile'));
+const HotelDashboard = lazy(routeLoaders.hotelDashboard);
+const ManageHotel = lazy(routeLoaders.manageHotel);
+const ManageRooms = lazy(routeLoaders.manageRooms);
+const HotelBookings = lazy(routeLoaders.hotelBookings);
+const HotelProfile = lazy(routeLoaders.hotelProfile);
 
 // Tour Guide Partner Pages
-const GuideDashboard = lazy(() => import('../pages/guide/GuideDashboard'));
-const ManageProfile = lazy(() => import('../pages/guide/ManageProfile'));
-const GuideBookings = lazy(() => import('../pages/guide/GuideBookings'));
-const Availability = lazy(() => import('../pages/guide/Availability'));
+const GuideDashboard = lazy(routeLoaders.guideDashboard);
+const ManageProfile = lazy(routeLoaders.manageProfile);
+const GuideBookings = lazy(routeLoaders.guideBookings);
+const Availability = lazy(routeLoaders.availability);
 
 // Admin Pages
-const AdminDashboard = lazy(() => import('../pages/admin/AdminDashboard'));
-const ManageUsers = lazy(() => import('../pages/admin/ManageUsers'));
-const ManageHotels = lazy(() => import('../pages/admin/ManageHotels'));
-const ManageGuides = lazy(() => import('../pages/admin/ManageGuides'));
-const ManageDestinations = lazy(() => import('../pages/admin/ManageDestinations'));
-const HotelApprovals = lazy(() => import('../pages/admin/HotelApprovals'));
-const GuideApprovals = lazy(() => import('../pages/admin/GuideApprovals'));
-const ManageBookings = lazy(() => import('../pages/admin/ManageBookings'));
-const ManageReviews = lazy(() => import('../pages/admin/ManageReviews'));
-const Reports = lazy(() => import('../pages/admin/Reports'));
-const ActivityLogs = lazy(() => import('../pages/admin/ActivityLogs'));
+const AdminDashboard = lazy(routeLoaders.adminDashboard);
+const ManageUsers = lazy(routeLoaders.manageUsers);
+const ManageHotels = lazy(routeLoaders.manageHotels);
+const ManageGuides = lazy(routeLoaders.manageGuides);
+const ManageDestinations = lazy(routeLoaders.manageDestinations);
+const HotelApprovals = lazy(routeLoaders.hotelApprovals);
+const GuideApprovals = lazy(routeLoaders.guideApprovals);
+const ManageBookings = lazy(routeLoaders.manageBookings);
+const ManageReviews = lazy(routeLoaders.manageReviews);
+const Reports = lazy(routeLoaders.reports);
+const ActivityLogs = lazy(routeLoaders.activityLogs);
 
-const AccountProfileForm = lazy(() => import('../components/dashboard/AccountProfileForm'));
+const AccountProfileForm = lazy(routeLoaders.accountProfileForm);
 
 export default function AppRoutes() {
   return (
-    <Suspense fallback={<Loader label="Loading Ceylon Escape..." />}>
+    <Suspense fallback={<PageSkeleton />}>
       <Routes>
         {/* Public Routes */}
         <Route element={<PublicLayout />}>

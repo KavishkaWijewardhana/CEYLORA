@@ -7,6 +7,7 @@ import { destinationService } from '../../services/destinationService';
 import { uploadService } from '../../services/uploadService';
 import { HOTEL_FACILITIES } from '../../utils/constants';
 import StatusBadge from '../../components/common/StatusBadge';
+import LazyImage from '../../components/common/LazyImage';
 import Loader from '../../components/common/Loader';
 
 export default function ManageHotel() {
@@ -36,7 +37,7 @@ export default function ManageHotel() {
       try {
         const [hotelRes, destRes] = await Promise.all([
           hotelService.getMyHotel(),
-          destinationService.getAll({ limit: 50, sort: 'name_asc' }),
+          destinationService.getAll({ limit: 50, sort: 'name_asc', fields: 'summary' }),
         ]);
         if (!active) return;
 
@@ -379,7 +380,13 @@ export default function ManageHotel() {
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {images.map((img, idx) => (
                 <div key={idx} className="group relative overflow-hidden rounded-xl border border-sand-200">
-                  <img src={img.url} alt={`Hotel ${idx + 1}`} className="h-28 w-full object-cover" />
+                  <LazyImage
+                    src={img.url}
+                    alt={`Hotel ${idx + 1}`}
+                    maxWidth={400}
+                    wrapperClassName="h-28 w-full"
+                    className="h-full w-full object-cover"
+                  />
                   <button
                     type="button"
                     onClick={() => setImages((prev) => prev.filter((_, i) => i !== idx))}

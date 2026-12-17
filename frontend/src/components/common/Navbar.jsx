@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { Compass, Menu, X, UserCheck, LayoutDashboard, LogOut } from 'lucide-react';
 import useAuth from '../../hooks/useAuth';
 import { ROLE_HOME_PATHS } from '../../context/AuthContext';
+import { prefetchRoute } from '../../utils/prefetch';
 import NotificationBell from './NotificationBell';
 
 const NAV_LINKS = [
@@ -70,7 +71,12 @@ export default function Navbar() {
     >
       <div className="container-page flex items-center justify-between gap-4 py-4 lg:grid lg:grid-cols-[auto_1fr_auto] lg:py-5">
         {/* Left: Brand Logo & Tagline */}
-        <Link to="/" className="group flex items-center gap-3">
+        <Link
+          to="/"
+          onMouseEnter={() => prefetchRoute('/')}
+          onFocus={() => prefetchRoute('/')}
+          className="group flex items-center gap-3"
+        >
           <div
             className={`flex h-9 w-9 items-center justify-center rounded-full border transition duration-300 ${
               isHeroHeader
@@ -107,6 +113,8 @@ export default function Navbar() {
             <NavLink
               key={link.to}
               to={link.to}
+              onMouseEnter={() => prefetchRoute(link.to)}
+              onFocus={() => prefetchRoute(link.to)}
               className={({ isActive }) =>
                 `group relative whitespace-nowrap py-1.5 font-nav text-[11px] font-medium uppercase tracking-[0.12em] transition-colors duration-300 xl:text-[12.5px] xl:tracking-[0.14em] ${
                   isHeroHeader
@@ -140,6 +148,8 @@ export default function Navbar() {
               <NotificationBell variant={isHeroHeader ? 'transparent' : 'solid'} />
               <Link
                 to={dashboardPath}
+                onMouseEnter={() => prefetchRoute(dashboardPath)}
+                onFocus={() => prefetchRoute(dashboardPath)}
                 className={`inline-flex items-center gap-2 rounded-full px-5 py-2 font-nav text-[12px] font-medium uppercase tracking-[0.1em] transition duration-300 ${
                   isHeroHeader
                     ? 'border border-[#C9B580]/30 bg-[#20392C] text-[#F7F4EB] hover:bg-[#294939]'

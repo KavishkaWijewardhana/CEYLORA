@@ -84,7 +84,9 @@ export const getGuides = asyncHandler(async (req, res) => {
 
   const [guides, total] = await Promise.all([
     TourGuide.find(filter)
-      .select('-rejectionReason -approvedBy')
+      .select(
+        'fullName slug profileImage bio experienceYears languages tourCategories pricing averageRating reviewCount areasCovered isAvailable'
+      )
       .populate('areasCovered', 'name slug province')
       .sort(sortBy)
       .skip(skip)

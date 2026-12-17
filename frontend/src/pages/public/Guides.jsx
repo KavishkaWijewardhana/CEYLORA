@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, X } from 'lucide-react';
-import { guideService } from '../../services/guideService';
+import { prefetchApi } from '../../services/api';
+import useLazyQuery from '../../hooks/useLazyQuery';
 import { GUIDE_CATEGORIES, GUIDE_LANGUAGES } from '../../utils/constants';
 import GuideCard from '../../components/guides/GuideCard';
 import { CardSkeleton } from '../../components/common/Loader';
@@ -19,11 +20,6 @@ export default function Guides() {
   const [sort, setSort] = useState(searchParams.get('sort') || 'rating');
   const [page, setPage] = useState(Number(searchParams.get('page')) || 1);
 
-  const [items, setItems] = useState([]);
-  const [pagination, setPagination] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
   useEffect(() => {
     const next = {};
     if (search.trim()) next.search = search.trim();
@@ -36,38 +32,31 @@ export default function Guides() {
     setSearchParams(next, { replace: true });
   }, [search, language, category, destination, maxDailyRate, sort, page, setSearchParams]);
 
-  useEffect(() => {
-    let active = true;
-    const timer = setTimeout(async () => {
-      setLoading(true);
-      try {
-        const res = await guideService.getAll({
-          search: search.trim() || undefined,
-          language: language !== 'All' ? language : undefined,
-          category: category !== 'All' ? category : undefined,
-          destination: destination.trim() || undefined,
-          maxDailyRate: maxDailyRate || undefined,
-          sort,
-          page,
-          limit: 9,
-        });
-        if (!active) return;
-        setItems(res.data?.items || []);
-        setPagination(res.pagination || null);
-        setError('');
-      } catch (err) {
-        if (!active) return;
-        setError(err.friendlyMessage || 'Failed to load tour guides');
-      } finally {
-        if (active) setLoading(false);
-      }
-    }, 220);
+  const queryParams = useMemo(
+    () => ({
+      search: search.trim() || undefined,
+      language: language !== 'All' ? language : undefined,
+      category: category !== 'All' ? category : undefined,
+      destination: destination.trim() || undefined,
+      maxDailyRate: maxDailyRate || undefined,
+      sort,
+      page,
+      limit: 9,
+    }),
+    [search, language, category, destination, maxDailyRate, sort, page]
+  );
 
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [search, language, category, destination, maxDailyRate, sort, page]);
+  const debounceMs = search || maxDailyRate ? 180 : 0;
+
+  const { data: res, loading, error } = useLazyQuery('/guides', queryParams, { debounceMs });
+  const items = res?.data?.items || [];
+  const pagination = res?.pagination || null;
+
+  useEffect(() => {
+    if (pagination?.hasNextPage) {
+      prefetchApi('/guides', { ...queryParams, page: page + 1 });
+    }
+  }, [pagination?.hasNextPage, page, queryParams]);
 
   const resetFilters = () => {
     setSearch('');

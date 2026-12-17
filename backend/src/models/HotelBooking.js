@@ -89,6 +89,8 @@ const hotelBookingSchema = new mongoose.Schema(
 );
 
 hotelBookingSchema.index({ room: 1, status: 1, checkInDate: 1, checkOutDate: 1 });
+hotelBookingSchema.index({ tourist: 1, createdAt: -1 });
+hotelBookingSchema.index({ hotel: 1, status: 1, createdAt: -1 });
 
 const HotelBooking = mongoose.model('HotelBooking', hotelBookingSchema);
 export default HotelBooking;

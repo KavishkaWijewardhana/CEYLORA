@@ -5,6 +5,8 @@ import cookieParser from 'cookie-parser';
 import mongoose from 'mongoose';
 import corsOptions from './config/cors.js';
 import ApiResponse from './utils/ApiResponse.js';
+import compressionMiddleware from './middleware/compressionMiddleware.js';
+import { autoInvalidateOnMutation } from './middleware/cacheMiddleware.js';
 import { notFound, errorHandler } from './middleware/errorMiddleware.js';
 import authRoutes from './routes/authRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
@@ -26,7 +28,9 @@ const app = express();
 app.use(helmet());
 app.use(cors(corsOptions));
 
-// Body & cookie parsing
+// Body & cookie parsing + response compression & cache invalidation
+app.use(compressionMiddleware);
+app.use(autoInvalidateOnMutation);
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 app.use(cookieParser());

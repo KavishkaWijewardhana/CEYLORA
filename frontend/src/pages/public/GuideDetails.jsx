@@ -1,37 +1,30 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ShieldCheck, Award, Globe, CheckCircle2, MapPin } from 'lucide-react';
-import { guideService } from '../../services/guideService';
+import useLazyQuery from '../../hooks/useLazyQuery';
+import { prefetchRoute } from '../../utils/prefetch';
 import RatingStars from '../../components/common/RatingStars';
 import FavouriteButton from '../../components/common/FavouriteButton';
 import GuideBookingForm from '../../components/bookings/GuideBookingForm';
 import ReviewSection from '../../components/reviews/ReviewSection';
+import LazyImage from '../../components/common/LazyImage';
+import LazySection from '../../components/common/LazySection';
 import { DetailSkeleton } from '../../components/common/Loader';
 import EmptyState from '../../components/common/EmptyState';
 
+const selectDetailData = (res) => res?.data || null;
+
 export default function GuideDetails() {
   const { id } = useParams();
-  const [payload, setPayload] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  const load = useCallback(async () => {
-    try {
-      const res = await guideService.getById(id);
-      setPayload(res);
-      setError('');
-    } catch (err) {
-      setError(err.friendlyMessage || 'Tour guide not found');
-    } finally {
-      setLoading(false);
-    }
-  }, [id]);
+  const { data: payload, loading, error, refetch } = useLazyQuery(
+    id ? `/guides/${id}` : null,
+    {},
+    { select: selectDetailData }
+  );
 
   useEffect(() => {
-    setLoading(true);
-    load();
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [load]);
+  }, [id]);
 
   if (loading) return <DetailSkeleton />;
   if (error || !payload?.guide) {
@@ -66,13 +59,16 @@ export default function GuideDetails() {
         <div className="mt-6 grid gap-8 lg:grid-cols-12">
           <div className="space-y-8 lg:col-span-8">
             <div className="flex flex-col gap-6 rounded-3xl border border-sand-200 bg-white p-6 shadow-card sm:flex-row sm:items-center">
-              <img
+              <LazyImage
                 src={
                   guide.profileImage?.url ||
-                  'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80'
+                  'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=75'
                 }
                 alt={guide.fullName}
-                className="h-28 w-28 rounded-2xl object-cover ring-4 ring-sand-100"
+                priority
+                maxWidth={320}
+                wrapperClassName="h-28 w-28 shrink-0 rounded-2xl ring-4 ring-sand-100"
+                className="h-full w-full object-cover"
               />
 
               <div className="flex-1">
@@ -151,13 +147,16 @@ export default function GuideDetails() {
                     <Link
                       key={dest._id}
                       to={`/destinations/${dest.slug || dest._id}`}
+                      onMouseEnter={() => prefetchRoute(`/destinations/${dest.slug || dest._id}`)}
                       className="flex items-center gap-3 rounded-xl border border-sand-200 p-3 transition hover:border-teal-600 hover:bg-ivory-100"
                     >
                       {dest.mainImage?.url && (
-                        <img
+                        <LazyImage
                           src={dest.mainImage.url}
                           alt={dest.name}
-                          className="h-12 w-12 rounded-lg object-cover"
+                          maxWidth={160}
+                          wrapperClassName="h-12 w-12 shrink-0 rounded-lg"
+                          className="h-full w-full object-cover"
                         />
                       )}
                       <div>
@@ -173,12 +172,14 @@ export default function GuideDetails() {
               </section>
             )}
 
-            <ReviewSection
-              targetType="TourGuide"
-              targetId={guide._id}
-              initialReviews={reviews}
-              onUpdated={load}
-            />
+            <LazySection minHeight="220px">
+              <ReviewSection
+                targetType="TourGuide"
+                targetId={guide._id}
+                initialReviews={reviews}
+                onUpdated={refetch}
+              />
+            </LazySection>
           </div>
 
           <aside className="lg:col-span-4">

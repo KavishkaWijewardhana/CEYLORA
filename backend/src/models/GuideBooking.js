@@ -82,5 +82,8 @@ const guideBookingSchema = new mongoose.Schema(
   }
 );
 
+guideBookingSchema.index({ tourist: 1, createdAt: -1 });
+guideBookingSchema.index({ guide: 1, status: 1, tourDate: 1 });
+
 const GuideBooking = mongoose.model('GuideBooking', guideBookingSchema);
 export default GuideBooking;

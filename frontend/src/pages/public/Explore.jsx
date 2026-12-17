@@ -1,42 +1,34 @@
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Compass, MapPin, ArrowRight } from 'lucide-react';
-import { destinationService } from '../../services/destinationService';
 import { PROVINCE_DESCRIPTIONS } from '../../utils/constants';
+import useInfiniteLazyList from '../../hooks/useInfiniteLazyList';
+import { prefetchRoute } from '../../utils/prefetch';
 import DestinationCard from '../../components/destinations/DestinationCard';
 import { CardSkeleton } from '../../components/common/Loader';
 import EmptyState from '../../components/common/EmptyState';
 
 export default function Explore() {
-  const [destinations, setDestinations] = useState([]);
   const [selectedProvince, setSelectedProvince] = useState('All');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
 
-  useEffect(() => {
-    let active = true;
-    const fetchAll = async () => {
-      setLoading(true);
-      try {
-        const res = await destinationService.getAll({
-          limit: 50,
-          province: selectedProvince === 'All' ? undefined : selectedProvince,
-        });
-        if (!active) return;
-        setDestinations(res.data?.items || []);
-        setError('');
-      } catch (err) {
-        if (!active) return;
-        setError(err.friendlyMessage || 'Failed to load Sri Lanka regional guide');
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-    fetchAll();
-    return () => {
-      active = false;
-    };
-  }, [selectedProvince]);
+  const queryParams = useMemo(
+    () => ({
+      fields: 'summary',
+      ...(selectedProvince === 'All' ? {} : { province: selectedProvince }),
+    }),
+    [selectedProvince]
+  );
+
+  const {
+    items: destinations,
+    pagination,
+    loading,
+    loadingMore,
+    hasMore,
+    error,
+    sentinelRef,
+    loadMore,
+  } = useInfiniteLazyList('/destinations', queryParams, { pageSize: 9 });
 
   const provinces = ['All', ...Object.keys(PROVINCE_DESCRIPTIONS)];
 
@@ -90,6 +82,9 @@ export default function Explore() {
             </div>
             <Link
               to={`/hotels?province=${encodeURIComponent(selectedProvince)}`}
+              onMouseEnter={() =>
+                prefetchRoute(`/hotels?province=${encodeURIComponent(selectedProvince)}`)
+              }
               className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-xs font-bold text-white hover:bg-teal-600"
             >
               Find Hotels Here
@@ -104,11 +99,29 @@ export default function Explore() {
           ) : error ? (
             <EmptyState title="Unable to load destinations" description={error} />
           ) : destinations.length ? (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {destinations.map((dest) => (
-                <DestinationCard key={dest._id} destination={dest} />
-              ))}
-            </div>
+            <>
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {destinations.map((dest) => (
+                  <DestinationCard key={dest._id} destination={dest} />
+                ))}
+              </div>
+
+              {/* Scroll sentinel for automatic progressive lazy loading */}
+              <div ref={sentinelRef} className="mt-8">
+                {loadingMore && <CardSkeleton count={3} />}
+                {hasMore && !loadingMore && (
+                  <div className="flex flex-col items-center gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={loadMore}
+                      className="btn-secondary text-xs"
+                    >
+                      Load More Destinations ({destinations.length} of {pagination?.total})
+                    </button>
+                  </div>
+                )}
+              </div>
+            </>
           ) : (
             <EmptyState
               title={`No destinations listed for ${selectedProvince} Province yet`}

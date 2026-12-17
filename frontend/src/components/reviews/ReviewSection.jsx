@@ -6,6 +6,7 @@ import useAuth from '../../hooks/useAuth';
 import { reviewService } from '../../services/reviewService';
 import { uploadService } from '../../services/uploadService';
 import RatingStars from '../common/RatingStars';
+import LazyImage from '../common/LazyImage';
 
 export default function ReviewSection({ targetType, targetId, initialReviews = [], onUpdated }) {
   const { user, isAuthenticated } = useAuth();
@@ -180,7 +181,14 @@ export default function ReviewSection({ targetType, targetId, initialReviews = [
           {photos.length > 0 && (
             <div className="flex flex-wrap gap-2 pt-1">
               {photos.map((p, idx) => (
-                <img key={idx} src={p.url} alt="Review upload" className="h-14 w-14 rounded-lg object-cover" />
+                <LazyImage
+                  key={idx}
+                  src={p.url}
+                  alt="Review upload"
+                  maxWidth={160}
+                  wrapperClassName="h-14 w-14 rounded-lg"
+                  className="h-full w-full object-cover"
+                />
               ))}
             </div>
           )}
@@ -233,11 +241,13 @@ export default function ReviewSection({ targetType, targetId, initialReviews = [
                 {rev.photos?.length > 0 && (
                   <div className="mt-2.5 flex flex-wrap gap-2">
                     {rev.photos.map((p, i) => (
-                      <img
+                      <LazyImage
                         key={i}
                         src={p.url}
                         alt="Traveler upload"
-                        className="h-16 w-16 rounded-lg object-cover border border-sand-200"
+                        maxWidth={160}
+                        wrapperClassName="h-16 w-16 rounded-lg border border-sand-200"
+                        className="h-full w-full object-cover"
                       />
                     ))}
                   </div>

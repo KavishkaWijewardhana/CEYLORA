@@ -2,21 +2,29 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { MapPin, ArrowUpRight } from 'lucide-react';
 import RatingStars from '../common/RatingStars';
+import LazyImage from '../common/LazyImage';
+import { prefetchRoute } from '../../utils/prefetch';
 
 export default function DestinationCard({ destination }) {
+  const targetPath = `/destinations/${destination.slug || destination._id}`;
+  const handlePrefetch = () => prefetchRoute(targetPath);
+
   return (
     <motion.article
       initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
       transition={{ duration: 0.35 }}
+      onMouseEnter={handlePrefetch}
+      onFocus={handlePrefetch}
       className="group flex flex-col overflow-hidden rounded-2xl border border-sand-200 bg-white shadow-card transition-shadow duration-300 hover:shadow-soft"
     >
-      <Link to={`/destinations/${destination.slug || destination._id}`} className="relative h-56 overflow-hidden">
-        <img
+      <Link to={targetPath} className="relative h-56 overflow-hidden">
+        <LazyImage
           src={destination.mainImage?.url}
           alt={destination.name}
-          loading="lazy"
+          maxWidth={640}
+          wrapperClassName="h-full w-full"
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-forest-900/65 via-transparent to-transparent" />

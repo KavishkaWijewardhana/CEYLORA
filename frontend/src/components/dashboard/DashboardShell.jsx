@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Compass, LogOut, Menu, X, ExternalLink } from 'lucide-react';
 import useAuth from '../../hooks/useAuth';
+import { prefetchRoute } from '../../utils/prefetch';
+import { DashboardSkeleton } from '../common/Loader';
 import NotificationBell from '../common/NotificationBell';
 
 export default function DashboardShell({ title, roleLabel, navItems = [] }) {
@@ -26,6 +28,8 @@ export default function DashboardShell({ title, roleLabel, navItems = [] }) {
             to={item.to}
             end={item.end}
             onClick={onSelect}
+            onMouseEnter={() => prefetchRoute(item.to)}
+            onFocus={() => prefetchRoute(item.to)}
             className={({ isActive }) =>
               `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
                 isActive
@@ -143,7 +147,9 @@ export default function DashboardShell({ title, roleLabel, navItems = [] }) {
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8">
-          <Outlet />
+          <Suspense fallback={<DashboardSkeleton />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

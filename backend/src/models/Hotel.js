@@ -114,6 +114,8 @@ const hotelSchema = new mongoose.Schema(
   }
 );
 
+hotelSchema.index({ approvalStatus: 1, isActive: 1, averageRating: -1, starCategory: -1 });
+hotelSchema.index({ destination: 1, approvalStatus: 1, isActive: 1, averageRating: -1 });
 hotelSchema.index({ name: 'text', description: 'text', address: 'text' });
 
 const Hotel = mongoose.model('Hotel', hotelSchema);

@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Heart, Trash2, ArrowUpRight } from 'lucide-react';
 import { favouriteService } from '../../services/favouriteService';
+import { prefetchRoute } from '../../utils/prefetch';
+import LazyImage from '../../components/common/LazyImage';
 import Loader from '../../components/common/Loader';
 import EmptyState from '../../components/common/EmptyState';
 
@@ -80,9 +82,16 @@ export default function MyFavourites() {
             return (
               <div
                 key={fav._id}
+                onMouseEnter={() => prefetchRoute(link)}
                 className="overflow-hidden rounded-2xl border border-sand-200 bg-white shadow-card"
               >
-                <img src={img} alt={title} className="h-44 w-full object-cover" />
+                <LazyImage
+                  src={img}
+                  alt={title}
+                  maxWidth={600}
+                  wrapperClassName="h-44 w-full"
+                  className="h-full w-full object-cover"
+                />
                 <div className="p-4">
                   <span className="rounded-full bg-forest-50 px-2.5 py-0.5 text-[11px] font-bold text-forest-700">
                     {fav.targetType}

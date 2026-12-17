@@ -139,6 +139,9 @@ const destinationSchema = new mongoose.Schema(
   }
 );
 
+destinationSchema.index({ isFeatured: 1, averageRating: -1, reviewCount: -1 });
+destinationSchema.index({ province: 1, category: 1, averageRating: -1 });
+destinationSchema.index({ averageRating: -1, reviewCount: -1, name: 1 });
 destinationSchema.index({
   name: 'text',
   shortSummary: 'text',

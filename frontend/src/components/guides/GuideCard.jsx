@@ -2,12 +2,16 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Globe, Award, ShieldCheck } from 'lucide-react';
 import RatingStars from '../common/RatingStars';
+import LazyImage from '../common/LazyImage';
 import { formatUSD } from '../../utils/formatters';
+import { prefetchRoute } from '../../utils/prefetch';
 
 export default function GuideCard({ guide }) {
+  const targetPath = `/guides/${guide.slug || guide._id}`;
+  const handlePrefetch = () => prefetchRoute(targetPath);
   const imageUrl =
     guide.profileImage?.url ||
-    'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80';
+    'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=75';
 
   return (
     <motion.article
@@ -15,16 +19,19 @@ export default function GuideCard({ guide }) {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
       transition={{ duration: 0.35 }}
+      onMouseEnter={handlePrefetch}
+      onFocus={handlePrefetch}
       className="group flex flex-col justify-between rounded-2xl border border-sand-200 bg-white p-5 shadow-card transition-shadow duration-300 hover:shadow-soft"
     >
       <div>
         <div className="flex items-start gap-4">
-          <Link to={`/guides/${guide.slug || guide._id}`} className="relative shrink-0">
-            <img
+          <Link to={targetPath} className="relative shrink-0">
+            <LazyImage
               src={imageUrl}
               alt={guide.fullName}
-              loading="lazy"
-              className="h-18 w-18 h-[72px] w-[72px] rounded-2xl object-cover ring-2 ring-sand-200 transition group-hover:ring-gold-400"
+              maxWidth={256}
+              wrapperClassName="h-[72px] w-[72px] rounded-2xl ring-2 ring-sand-200 transition group-hover:ring-gold-400"
+              className="h-full w-full object-cover"
             />
             <span
               title="Admin Verified Tour Guide"

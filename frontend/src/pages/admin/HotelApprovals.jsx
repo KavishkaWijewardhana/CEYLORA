@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { Building2, CheckCircle2, XCircle, MapPin, Mail, Phone, Star } from 'lucide-react';
 import { adminService } from '../../services/adminService';
 import StatusBadge from '../../components/common/StatusBadge';
+import LazyImage from '../../components/common/LazyImage';
 import Loader from '../../components/common/Loader';
 import EmptyState from '../../components/common/EmptyState';
 import Modal from '../../components/common/Modal';
@@ -197,11 +198,13 @@ export default function HotelApprovals() {
                   {hotel.images?.length > 0 ? (
                     <div className="grid grid-cols-2 gap-2">
                       {hotel.images.slice(0, 4).map((img, i) => (
-                        <img
+                        <LazyImage
                           key={i}
                           src={img.url}
                           alt={`${hotel.name} preview ${i + 1}`}
-                          className="h-28 w-full rounded-xl object-cover"
+                          maxWidth={400}
+                          wrapperClassName="h-28 w-full rounded-xl"
+                          className="h-full w-full object-cover"
                         />
                       ))}
                     </div>

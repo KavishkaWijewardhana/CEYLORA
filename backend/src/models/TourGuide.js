@@ -110,6 +110,8 @@ const tourGuideSchema = new mongoose.Schema(
   }
 );
 
+tourGuideSchema.index({ approvalStatus: 1, isAvailable: 1, averageRating: -1, experienceYears: -1 });
+tourGuideSchema.index({ areasCovered: 1, approvalStatus: 1, isAvailable: 1, averageRating: -1 });
 tourGuideSchema.index({ fullName: 'text', bio: 'text', tourCategories: 'text' });
 
 const TourGuide = mongoose.model('TourGuide', tourGuideSchema);

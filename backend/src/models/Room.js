@@ -58,5 +58,7 @@ const roomSchema = new mongoose.Schema(
   }
 );
 
+roomSchema.index({ hotel: 1, isAvailable: 1, pricePerNight: 1 });
+
 const Room = mongoose.model('Room', roomSchema);
 export default Room;

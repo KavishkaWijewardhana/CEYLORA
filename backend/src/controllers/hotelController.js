@@ -74,13 +74,33 @@ export const getHotels = asyncHandler(async (req, res) => {
     matchStage.$or = [{ name: regex }, { description: regex }, { address: regex }];
   }
 
-  const pipeline = [
-    { $match: matchStage },
+  const priceFilter = {};
+  if (minPrice !== undefined && minPrice !== '') {
+    priceFilter.$gte = Number(minPrice);
+  }
+  if (maxPrice !== undefined && maxPrice !== '') {
+    priceFilter.$lte = Number(maxPrice);
+  }
+  const needsPreLookupPrice =
+    Object.keys(priceFilter).length > 0 || sort === 'price_asc' || sort === 'price_desc';
+
+  const sortStages = {
+    rating: { averageRating: -1, reviewCount: -1 },
+    price_asc: { startingPrice: 1, averageRating: -1 },
+    price_desc: { startingPrice: -1, averageRating: -1 },
+    stars_desc: { starCategory: -1, averageRating: -1 },
+  };
+  const sortStage = sortStages[sort] || sortStages.rating;
+
+  const enrichStages = [
     {
       $lookup: {
         from: 'destinations',
-        localField: 'destination',
-        foreignField: '_id',
+        let: { destId: '$destination' },
+        pipeline: [
+          { $match: { $expr: { $eq: ['$_id', '$$destId'] } } },
+          { $project: { name: 1, slug: 1, province: 1, district: 1 } },
+        ],
         as: 'destinationInfo',
       },
     },
@@ -99,46 +119,37 @@ export const getHotels = asyncHandler(async (req, res) => {
     {
       $addFields: {
         startingPrice: { $ifNull: [{ $arrayElemAt: ['$roomSummary.startingPrice', 0] }, null] },
-        destination: {
-          _id: '$destinationInfo._id',
-          name: '$destinationInfo.name',
-          slug: '$destinationInfo.slug',
-          province: '$destinationInfo.province',
-          district: '$destinationInfo.district',
-        },
+        destination: '$destinationInfo',
+        images: { $slice: ['$images', 1] },
       },
     },
+    { $project: { destinationInfo: 0, roomSummary: 0, rejectionReason: 0, approvedBy: 0, contactInfo: 0, cancellationPolicy: 0 } },
   ];
 
-  const priceFilter = {};
-  if (minPrice !== undefined && minPrice !== '') {
-    priceFilter.$gte = Number(minPrice);
-  }
-  if (maxPrice !== undefined && maxPrice !== '') {
-    priceFilter.$lte = Number(maxPrice);
-  }
-  if (Object.keys(priceFilter).length > 0) {
-    pipeline.push({ $match: { startingPrice: priceFilter } });
-  }
-
-  const sortStages = {
-    rating: { averageRating: -1, reviewCount: -1 },
-    price_asc: { startingPrice: 1, averageRating: -1 },
-    price_desc: { startingPrice: -1, averageRating: -1 },
-    stars_desc: { starCategory: -1, averageRating: -1 },
-  };
-  pipeline.push({ $sort: sortStages[sort] || sortStages.rating });
-
-  pipeline.push({
-    $facet: {
-      items: [
-        { $skip: skip },
-        { $limit: limit },
-        { $project: { destinationInfo: 0, roomSummary: 0, rejectionReason: 0, approvedBy: 0 } },
-      ],
-      totalCount: [{ $count: 'count' }],
-    },
-  });
+  // Fast path: paginate BEFORE $lookup when price filter/sort isn't requested
+  const pipeline = needsPreLookupPrice
+    ? [
+        { $match: matchStage },
+        ...enrichStages,
+        ...(Object.keys(priceFilter).length > 0 ? [{ $match: { startingPrice: priceFilter } }] : []),
+        { $sort: sortStage },
+        {
+          $facet: {
+            items: [{ $skip: skip }, { $limit: limit }],
+            totalCount: [{ $count: 'count' }],
+          },
+        },
+      ]
+    : [
+        { $match: matchStage },
+        { $sort: sortStage },
+        {
+          $facet: {
+            items: [{ $skip: skip }, { $limit: limit }, ...enrichStages],
+            totalCount: [{ $count: 'count' }],
+          },
+        },
+      ];
 
   const [result] = await Hotel.aggregate(pipeline);
   const items = result?.items || [];

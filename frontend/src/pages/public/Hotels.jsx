@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
-import { hotelService } from '../../services/hotelService';
+import { prefetchApi } from '../../services/api';
+import useLazyQuery from '../../hooks/useLazyQuery';
 import { HOTEL_FACILITIES, SRI_LANKA_PROVINCES } from '../../utils/constants';
 import HotelCard from '../../components/hotels/HotelCard';
 import { CardSkeleton } from '../../components/common/Loader';
@@ -22,11 +23,6 @@ export default function Hotels() {
   const [sort, setSort] = useState(searchParams.get('sort') || 'rating');
   const [page, setPage] = useState(Number(searchParams.get('page')) || 1);
 
-  const [items, setItems] = useState([]);
-  const [pagination, setPagination] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
   useEffect(() => {
     const next = {};
     if (search.trim()) next.search = search.trim();
@@ -40,39 +36,32 @@ export default function Hotels() {
     setSearchParams(next, { replace: true });
   }, [search, destination, province, starCategory, maxPrice, selectedFacilities, sort, page, setSearchParams]);
 
-  useEffect(() => {
-    let active = true;
-    const timer = setTimeout(async () => {
-      setLoading(true);
-      try {
-        const res = await hotelService.getAll({
-          search: search.trim() || undefined,
-          destination: destination.trim() || undefined,
-          province: province !== 'All' ? province : undefined,
-          starCategory: starCategory || undefined,
-          maxPrice: maxPrice || undefined,
-          facilities: selectedFacilities.length ? selectedFacilities.join(',') : undefined,
-          sort,
-          page,
-          limit: 9,
-        });
-        if (!active) return;
-        setItems(res.data?.items || []);
-        setPagination(res.pagination || null);
-        setError('');
-      } catch (err) {
-        if (!active) return;
-        setError(err.friendlyMessage || 'Failed to load hotels');
-      } finally {
-        if (active) setLoading(false);
-      }
-    }, 220);
+  const queryParams = useMemo(
+    () => ({
+      search: search.trim() || undefined,
+      destination: destination.trim() || undefined,
+      province: province !== 'All' ? province : undefined,
+      starCategory: starCategory || undefined,
+      maxPrice: maxPrice || undefined,
+      facilities: selectedFacilities.length ? selectedFacilities.join(',') : undefined,
+      sort,
+      page,
+      limit: 9,
+    }),
+    [search, destination, province, starCategory, maxPrice, selectedFacilities, sort, page]
+  );
 
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [search, destination, province, starCategory, maxPrice, selectedFacilities, sort, page]);
+  const debounceMs = search || maxPrice ? 180 : 0;
+
+  const { data: res, loading, error } = useLazyQuery('/hotels', queryParams, { debounceMs });
+  const items = res?.data?.items || [];
+  const pagination = res?.pagination || null;
+
+  useEffect(() => {
+    if (pagination?.hasNextPage) {
+      prefetchApi('/hotels', { ...queryParams, page: page + 1 });
+    }
+  }, [pagination?.hasNextPage, page, queryParams]);
 
   const toggleFacility = (fac) => {
     setPage(1);

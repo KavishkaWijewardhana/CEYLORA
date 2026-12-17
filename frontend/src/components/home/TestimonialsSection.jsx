@@ -1,5 +1,6 @@
 import { Quote } from 'lucide-react';
 import RatingStars from '../common/RatingStars';
+import LazyImage from '../common/LazyImage';
 
 export default function TestimonialsSection({ testimonials = [] }) {
   if (!testimonials.length) return null;
@@ -33,13 +34,15 @@ export default function TestimonialsSection({ testimonials = [] }) {
               </div>
 
               <div className="mt-6 flex items-center gap-3 border-t border-sand-100 pt-4">
-                <img
+                <LazyImage
                   src={
                     review.user?.avatar?.url ||
-                    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80'
+                    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=75'
                   }
                   alt={review.user?.fullName || 'Traveler'}
-                  className="h-10 w-10 rounded-full object-cover"
+                  maxWidth={150}
+                  wrapperClassName="h-10 w-10 shrink-0 rounded-full"
+                  className="h-full w-full object-cover"
                 />
                 <div>
                   <p className="text-sm font-bold text-forest-800">

@@ -15,6 +15,7 @@ import {
 } from '../src/services/authService.js';
 import { validateAndFormatCountryPhone } from '../src/utils/countries.js';
 import { buildVerificationEmailHtml } from '../src/services/emailService.js';
+import { cacheResponse, invalidateCache } from '../src/middleware/cacheMiddleware.js';
 
 let server;
 let baseUrl;
@@ -210,5 +211,61 @@ describe('Ceylon Escape — HTTP Security, Validation & Service Integration Test
     assert.match(html, /Ceylon Escape/);
     assert.match(html, /Hotel Owner Partner/);
     assert.match(html, /482913/);
+  });
+
+  test('Cache middleware serves HIT on repeat GET and clears on invalidation', () => {
+    invalidateCache();
+    const middleware = cacheResponse({ ttlSeconds: 30, swrSeconds: 60 });
+
+    const createMockRes = () => {
+      const headers = {};
+      return {
+        statusCode: 200,
+        headersSent: false,
+        headers,
+        body: null,
+        setHeader(k, v) {
+          headers[k] = v;
+        },
+        status(code) {
+          this.statusCode = code;
+          return this;
+        },
+        json(payload) {
+          this.body = payload;
+          return this;
+        },
+        end() {
+          return this;
+        },
+      };
+    };
+
+    const req = { method: 'GET', originalUrl: '/api/destinations?fields=summary', headers: {} };
+    const res1 = createMockRes();
+    let nextCalled = 0;
+    middleware(req, res1, () => {
+      nextCalled += 1;
+      res1.json({ success: true, data: { items: [{ name: 'Sigiriya' }] } });
+    });
+    assert.equal(nextCalled, 1);
+    assert.equal(res1.headers['X-Cache'], 'MISS');
+
+    const res2 = createMockRes();
+    middleware(req, res2, () => {
+      nextCalled += 1;
+    });
+    assert.equal(nextCalled, 1);
+    assert.equal(res2.headers['X-Cache'], 'HIT');
+    assert.deepEqual(res2.body, { success: true, data: { items: [{ name: 'Sigiriya' }] } });
+
+    invalidateCache(['/api/destinations']);
+    const res3 = createMockRes();
+    middleware(req, res3, () => {
+      nextCalled += 1;
+      res3.json({ success: true, data: { items: [{ name: 'Ella' }] } });
+    });
+    assert.equal(nextCalled, 2);
+    assert.equal(res3.headers['X-Cache'], 'MISS');
   });
 });

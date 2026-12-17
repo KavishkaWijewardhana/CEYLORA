@@ -7,6 +7,7 @@ import { destinationService } from '../../services/destinationService';
 import { uploadService } from '../../services/uploadService';
 import { GUIDE_CATEGORIES, GUIDE_LANGUAGES } from '../../utils/constants';
 import StatusBadge from '../../components/common/StatusBadge';
+import LazyImage from '../../components/common/LazyImage';
 import Loader from '../../components/common/Loader';
 
 export default function ManageProfile() {
@@ -38,7 +39,7 @@ export default function ManageProfile() {
       try {
         const [guideRes, destRes] = await Promise.all([
           guideService.getMyProfile(),
-          destinationService.getAll({ limit: 50, sort: 'name_asc' }),
+          destinationService.getAll({ limit: 50, sort: 'name_asc', fields: 'summary' }),
         ]);
         if (!active) return;
 
@@ -192,13 +193,15 @@ export default function ManageProfile() {
       >
         {/* Portrait */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-          <img
+          <LazyImage
             src={
               profileImage.url ||
-              'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80'
+              'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=75'
             }
             alt="Guide portrait"
-            className="h-20 w-20 rounded-2xl object-cover ring-2 ring-sand-200"
+            maxWidth={256}
+            wrapperClassName="h-20 w-20 shrink-0 rounded-2xl ring-2 ring-sand-200"
+            className="h-full w-full object-cover"
           />
           <div className="flex-1 space-y-2">
             <div className="flex flex-wrap gap-2">

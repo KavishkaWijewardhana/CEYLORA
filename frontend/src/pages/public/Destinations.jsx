@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
-import { destinationService } from '../../services/destinationService';
+import { prefetchApi } from '../../services/api';
+import useLazyQuery from '../../hooks/useLazyQuery';
 import { DESTINATION_CATEGORIES, SRI_LANKA_PROVINCES } from '../../utils/constants';
 import DestinationCard from '../../components/destinations/DestinationCard';
 import { CardSkeleton } from '../../components/common/Loader';
@@ -18,11 +19,6 @@ export default function Destinations() {
   const [sort, setSort] = useState(searchParams.get('sort') || 'rating');
   const [page, setPage] = useState(Number(searchParams.get('page')) || 1);
 
-  const [items, setItems] = useState([]);
-  const [pagination, setPagination] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
   useEffect(() => {
     const nextParams = {};
     if (search.trim()) nextParams.search = search.trim();
@@ -34,37 +30,36 @@ export default function Destinations() {
     setSearchParams(nextParams, { replace: true });
   }, [search, province, category, activity, sort, page, setSearchParams]);
 
-  useEffect(() => {
-    let active = true;
-    const timer = setTimeout(async () => {
-      setLoading(true);
-      try {
-        const res = await destinationService.getAll({
-          search: search.trim() || undefined,
-          province: province !== 'All' ? province : undefined,
-          category: category !== 'All' ? category : undefined,
-          activity: activity.trim() || undefined,
-          sort,
-          page,
-          limit: 9,
-        });
-        if (!active) return;
-        setItems(res.data?.items || []);
-        setPagination(res.pagination || null);
-        setError('');
-      } catch (err) {
-        if (!active) return;
-        setError(err.friendlyMessage || 'Failed to load destinations');
-      } finally {
-        if (active) setLoading(false);
-      }
-    }, 220);
+  const queryParams = useMemo(
+    () => ({
+      search: search.trim() || undefined,
+      province: province !== 'All' ? province : undefined,
+      category: category !== 'All' ? category : undefined,
+      activity: activity.trim() || undefined,
+      sort,
+      page,
+      limit: 9,
+      fields: 'summary',
+    }),
+    [search, province, category, activity, sort, page]
+  );
 
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [search, province, category, activity, sort, page]);
+  // Zero initial delay on mount; light debounce only when typing text inputs
+  const debounceMs = search || activity ? 180 : 0;
+
+  const { data: res, loading, error } = useLazyQuery('/destinations', queryParams, {
+    debounceMs,
+  });
+
+  const items = res?.data?.items || [];
+  const pagination = res?.pagination || null;
+
+  // Background-prefetch the next page so pagination feels instantaneous
+  useEffect(() => {
+    if (pagination?.hasNextPage) {
+      prefetchApi('/destinations', { ...queryParams, page: page + 1 });
+    }
+  }, [pagination?.hasNextPage, page, queryParams]);
 
   const resetFilters = () => {
     setSearch('');

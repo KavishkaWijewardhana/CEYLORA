@@ -26,6 +26,7 @@ export const getHomeData = asyncHandler(async (_req, res) => {
     totalApprovedGuides,
   ] = await Promise.all([
     Destination.find({ isFeatured: true })
+      .select('name slug province district category shortSummary mainImage averageRating reviewCount isFeatured')
       .sort({ averageRating: -1, reviewCount: -1 })
       .limit(6)
       .lean(),
@@ -41,21 +42,34 @@ export const getHomeData = asyncHandler(async (_req, res) => {
       { $sort: { count: -1, _id: 1 } },
     ]),
     Hotel.find({ approvalStatus: 'approved', isActive: true })
+      .select({
+        name: 1,
+        slug: 1,
+        description: 1,
+        destination: 1,
+        starCategory: 1,
+        facilities: { $slice: 4 },
+        images: { $slice: 1 },
+        averageRating: 1,
+        reviewCount: 1,
+      })
       .populate('destination', 'name slug province')
       .sort({ averageRating: -1, starCategory: -1 })
       .limit(4)
       .lean(),
     TourGuide.find({ approvalStatus: 'approved', isAvailable: true })
+      .select('fullName slug profileImage bio experienceYears languages tourCategories pricing averageRating reviewCount areasCovered')
       .populate('areasCovered', 'name slug province')
       .sort({ averageRating: -1, experienceYears: -1 })
       .limit(4)
       .lean(),
     Review.find({ moderationStatus: 'published', rating: { $gte: 4 } })
+      .select('rating comment targetType user createdAt')
       .populate('user', 'fullName avatar country')
       .sort({ createdAt: -1 })
       .limit(6)
       .lean(),
-    Destination.countDocuments(),
+    Destination.estimatedDocumentCount(),
     Hotel.countDocuments({ approvalStatus: 'approved', isActive: true }),
     TourGuide.countDocuments({ approvalStatus: 'approved', isAvailable: true }),
   ]);

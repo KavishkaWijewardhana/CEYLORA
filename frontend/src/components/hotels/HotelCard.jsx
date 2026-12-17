@@ -2,12 +2,16 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { MapPin, Star, BedDouble } from 'lucide-react';
 import RatingStars from '../common/RatingStars';
+import LazyImage from '../common/LazyImage';
 import { formatUSD } from '../../utils/formatters';
+import { prefetchRoute } from '../../utils/prefetch';
 
 export default function HotelCard({ hotel }) {
+  const targetPath = `/hotels/${hotel.slug || hotel._id}`;
+  const handlePrefetch = () => prefetchRoute(targetPath);
   const imageUrl =
     hotel.images?.[0]?.url ||
-    'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1000&q=80';
+    'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=75';
 
   return (
     <motion.article
@@ -15,13 +19,16 @@ export default function HotelCard({ hotel }) {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
       transition={{ duration: 0.35 }}
+      onMouseEnter={handlePrefetch}
+      onFocus={handlePrefetch}
       className="group flex flex-col overflow-hidden rounded-2xl border border-sand-200 bg-white shadow-card transition-shadow duration-300 hover:shadow-soft"
     >
-      <Link to={`/hotels/${hotel.slug || hotel._id}`} className="relative h-52 overflow-hidden">
-        <img
+      <Link to={targetPath} className="relative h-52 overflow-hidden">
+        <LazyImage
           src={imageUrl}
           alt={hotel.name}
-          loading="lazy"
+          maxWidth={640}
+          wrapperClassName="h-full w-full"
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
         <span className="absolute left-3.5 top-3.5 inline-flex items-center gap-1 rounded-full bg-forest-900/80 px-2.5 py-1 text-xs font-semibold text-gold-300 backdrop-blur-sm">

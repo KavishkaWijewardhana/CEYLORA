@@ -16,8 +16,9 @@ import { logActivity } from '../services/authService.js';
  * Search, filter by province/category/activity/featured, sort, and paginate destinations.
  */
 export const getDestinations = asyncHandler(async (req, res) => {
-  const { search, province, category, activity, featured, sort = 'rating' } = req.query;
+  const { search, province, category, activity, featured, sort = 'rating', fields } = req.query;
   const { page, limit, skip } = parsePagination(req.query, 12);
+  const isSummary = fields === 'summary';
 
   const filter = {};
 
@@ -58,23 +59,41 @@ export const getDestinations = asyncHandler(async (req, res) => {
   };
   const sortBy = sortOptions[sort] || sortOptions.rating;
 
+  const listQuery = Destination.find(filter).sort(sortBy).skip(skip).limit(limit);
+  if (isSummary) {
+    listQuery.select(
+      'name slug province district category shortSummary mainImage averageRating reviewCount isFeatured'
+    );
+  }
+
+  const countPromise =
+    Object.keys(filter).length === 0
+      ? Destination.estimatedDocumentCount()
+      : Destination.countDocuments(filter);
+
   const [destinations, total, provinceBreakdown] = await Promise.all([
-    Destination.find(filter).sort(sortBy).skip(skip).limit(limit).lean(),
-    Destination.countDocuments(filter),
-    Destination.aggregate([
-      { $group: { _id: '$province', count: { $sum: 1 } } },
-      { $sort: { _id: 1 } },
-    ]),
+    listQuery.lean(),
+    countPromise,
+    isSummary
+      ? Promise.resolve([])
+      : Destination.aggregate([
+          { $group: { _id: '$province', count: { $sum: 1 } } },
+          { $sort: { _id: 1 } },
+        ]),
   ]);
 
   return ApiResponse.success(res, {
     message: 'Destinations retrieved successfully',
     data: {
       items: destinations,
-      provinceCounts: provinceBreakdown.reduce((acc, row) => {
-        acc[row._id] = row.count;
-        return acc;
-      }, {}),
+      ...(isSummary
+        ? {}
+        : {
+            provinceCounts: provinceBreakdown.reduce((acc, row) => {
+              acc[row._id] = row.count;
+              return acc;
+            }, {}),
+          }),
     },
     pagination: buildPaginationMeta(page, limit, total),
   });
@@ -102,6 +121,17 @@ export const getDestinationById = asyncHandler(async (req, res) => {
       approvalStatus: 'approved',
       isActive: true,
     })
+      .select({
+        name: 1,
+        slug: 1,
+        description: 1,
+        destination: 1,
+        starCategory: 1,
+        facilities: { $slice: 4 },
+        images: { $slice: 1 },
+        averageRating: 1,
+        reviewCount: 1,
+      })
       .sort({ averageRating: -1, reviewCount: -1 })
       .limit(6)
       .lean(),
@@ -110,6 +140,9 @@ export const getDestinationById = asyncHandler(async (req, res) => {
       approvalStatus: 'approved',
       isAvailable: true,
     })
+      .select(
+        'fullName slug profileImage bio experienceYears languages tourCategories pricing averageRating reviewCount'
+      )
       .sort({ averageRating: -1, experienceYears: -1 })
       .limit(6)
       .lean(),

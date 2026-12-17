@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   MapPin,
@@ -10,39 +10,32 @@ import {
   ExternalLink,
   CheckCircle2,
 } from 'lucide-react';
-import { destinationService } from '../../services/destinationService';
+import useLazyQuery from '../../hooks/useLazyQuery';
+import { prefetchRoute } from '../../utils/prefetch';
 import RatingStars from '../../components/common/RatingStars';
 import FavouriteButton from '../../components/common/FavouriteButton';
 import ReviewSection from '../../components/reviews/ReviewSection';
-import { DetailSkeleton } from '../../components/common/Loader';
+import LazyImage from '../../components/common/LazyImage';
+import LazySection from '../../components/common/LazySection';
+import { CardSkeleton, DetailSkeleton } from '../../components/common/Loader';
 import EmptyState from '../../components/common/EmptyState';
 import DestinationCard from '../../components/destinations/DestinationCard';
 import HotelCard from '../../components/hotels/HotelCard';
 import GuideCard from '../../components/guides/GuideCard';
 
+const selectDetailData = (res) => res?.data || null;
+
 export default function DestinationDetails() {
   const { id } = useParams();
-  const [payload, setPayload] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  const load = useCallback(async () => {
-    try {
-      const res = await destinationService.getById(id);
-      setPayload(res);
-      setError('');
-    } catch (err) {
-      setError(err.friendlyMessage || 'Destination not found');
-    } finally {
-      setLoading(false);
-    }
-  }, [id]);
+  const { data: payload, loading, error, refetch } = useLazyQuery(
+    id ? `/destinations/${id}` : null,
+    {},
+    { select: selectDetailData }
+  );
 
   useEffect(() => {
-    setLoading(true);
-    load();
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [load]);
+  }, [id]);
 
   if (loading) return <DetailSkeleton />;
   if (error || !payload?.destination) {
@@ -108,10 +101,13 @@ export default function DestinationDetails() {
 
         <div className="mt-6 grid gap-3 lg:grid-cols-12">
           <div className="overflow-hidden rounded-3xl lg:col-span-8">
-            <img
+            <LazyImage
               src={destination.mainImage?.url}
               alt={destination.name}
-              className="h-72 w-full object-cover sm:h-96"
+              priority
+              maxWidth={1200}
+              wrapperClassName="h-72 w-full sm:h-96"
+              className="h-full w-full object-cover"
             />
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:col-span-4 lg:grid-cols-1">
@@ -119,10 +115,12 @@ export default function DestinationDetails() {
               .slice(0, 2)
               .map((img, i) => (
                 <div key={i} className="overflow-hidden rounded-2xl">
-                  <img
+                  <LazyImage
                     src={img?.url}
                     alt={`${destination.name} view ${i + 1}`}
-                    className="h-36 w-full object-cover lg:h-[186px]"
+                    maxWidth={640}
+                    wrapperClassName="h-36 w-full lg:h-[186px]"
+                    className="h-full w-full object-cover"
                   />
                 </div>
               ))}
@@ -183,12 +181,14 @@ export default function DestinationDetails() {
               </section>
             )}
 
-            <ReviewSection
-              targetType="Destination"
-              targetId={destination._id}
-              initialReviews={reviews}
-              onUpdated={load}
-            />
+            <LazySection minHeight="220px">
+              <ReviewSection
+                targetType="Destination"
+                targetId={destination._id}
+                initialReviews={reviews}
+                onUpdated={refetch}
+              />
+            </LazySection>
           </div>
 
           <aside className="space-y-5 lg:col-span-4">
@@ -229,12 +229,14 @@ export default function DestinationDetails() {
               <div className="mt-6 flex flex-col gap-2.5">
                 <Link
                   to={`/hotels?destination=${destination.slug}`}
+                  onMouseEnter={() => prefetchRoute(`/hotels?destination=${destination.slug}`)}
                   className="btn-primary w-full text-center"
                 >
                   Browse Hotels in {destination.name}
                 </Link>
                 <Link
                   to={`/guides?destination=${destination.slug}`}
+                  onMouseEnter={() => prefetchRoute(`/guides?destination=${destination.slug}`)}
                   className="btn-secondary w-full text-center"
                 >
                   Find Guides for {destination.name}
@@ -245,40 +247,46 @@ export default function DestinationDetails() {
         </div>
 
         {relatedHotels.length > 0 && (
-          <section className="mt-14">
-            <h2 className="text-2xl font-extrabold text-forest-800">
-              Verified Stays in {destination.name}
-            </h2>
-            <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {relatedHotels.map((hotel) => (
-                <HotelCard key={hotel._id} hotel={hotel} />
-              ))}
-            </div>
-          </section>
+          <LazySection fallback={<CardSkeleton count={3} />} minHeight="320px" className="mt-14">
+            <section>
+              <h2 className="text-2xl font-extrabold text-forest-800">
+                Verified Stays in {destination.name}
+              </h2>
+              <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {relatedHotels.map((hotel) => (
+                  <HotelCard key={hotel._id} hotel={hotel} />
+                ))}
+              </div>
+            </section>
+          </LazySection>
         )}
 
         {availableGuides.length > 0 && (
-          <section className="mt-14">
-            <h2 className="text-2xl font-extrabold text-forest-800">
-              Tour Guides Covering {destination.name}
-            </h2>
-            <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {availableGuides.map((guide) => (
-                <GuideCard key={guide._id} guide={guide} />
-              ))}
-            </div>
-          </section>
+          <LazySection fallback={<CardSkeleton count={3} />} minHeight="320px" className="mt-14">
+            <section>
+              <h2 className="text-2xl font-extrabold text-forest-800">
+                Tour Guides Covering {destination.name}
+              </h2>
+              <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {availableGuides.map((guide) => (
+                  <GuideCard key={guide._id} guide={guide} />
+                ))}
+              </div>
+            </section>
+          </LazySection>
         )}
 
         {destination.nearbyDestinations?.length > 0 && (
-          <section className="mt-14">
-            <h2 className="text-2xl font-extrabold text-forest-800">Nearby Destinations</h2>
-            <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {destination.nearbyDestinations.map((near) => (
-                <DestinationCard key={near._id} destination={near} />
-              ))}
-            </div>
-          </section>
+          <LazySection fallback={<CardSkeleton count={3} />} minHeight="320px" className="mt-14">
+            <section>
+              <h2 className="text-2xl font-extrabold text-forest-800">Nearby Destinations</h2>
+              <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {destination.nearbyDestinations.map((near) => (
+                  <DestinationCard key={near._id} destination={near} />
+                ))}
+              </div>
+            </section>
+          </LazySection>
         )}
       </div>
     </div>

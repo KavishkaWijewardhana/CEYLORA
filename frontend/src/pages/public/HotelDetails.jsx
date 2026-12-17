@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -11,42 +11,40 @@ import {
   BedDouble,
   CheckCircle2,
 } from 'lucide-react';
-import { hotelService } from '../../services/hotelService';
+import useLazyQuery from '../../hooks/useLazyQuery';
 import RatingStars from '../../components/common/RatingStars';
 import FavouriteButton from '../../components/common/FavouriteButton';
 import HotelBookingForm from '../../components/bookings/HotelBookingForm';
 import ReviewSection from '../../components/reviews/ReviewSection';
+import LazyImage from '../../components/common/LazyImage';
+import LazySection from '../../components/common/LazySection';
 import { DetailSkeleton } from '../../components/common/Loader';
 import EmptyState from '../../components/common/EmptyState';
 import { formatUSD } from '../../utils/formatters';
 
+const selectDetailData = (res) => res?.data || null;
+
 export default function HotelDetails() {
   const { id } = useParams();
-  const [payload, setPayload] = useState(null);
   const [selectedRoomId, setSelectedRoomId] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
 
-  const load = useCallback(async () => {
-    try {
-      const res = await hotelService.getById(id);
-      setPayload(res);
-      if (res?.rooms?.length) {
-        setSelectedRoomId((prev) => prev || res.rooms[0]._id);
-      }
-      setError('');
-    } catch (err) {
-      setError(err.friendlyMessage || 'Hotel not found');
-    } finally {
-      setLoading(false);
-    }
-  }, [id]);
+  const { data: payload, loading, error, refetch } = useLazyQuery(
+    id ? `/hotels/${id}` : null,
+    {},
+    { select: selectDetailData }
+  );
 
   useEffect(() => {
-    setLoading(true);
-    load();
+    if (payload?.rooms?.length) {
+      setSelectedRoomId((prev) =>
+        payload.rooms.some((r) => r._id === prev) ? prev : payload.rooms[0]._id
+      );
+    }
+  }, [payload?.rooms]);
+
+  useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [load]);
+  }, [id]);
 
   if (loading) return <DetailSkeleton />;
   if (error || !payload?.hotel) {
@@ -119,10 +117,13 @@ export default function HotelDetails() {
                 idx === 0 && hotel.images.length > 1 ? 'sm:col-span-2 lg:col-span-2' : ''
               }`}
             >
-              <img
+              <LazyImage
                 src={img.url}
                 alt={`${hotel.name} photo ${idx + 1}`}
-                className="h-72 w-full object-cover sm:h-80"
+                priority={idx === 0}
+                maxWidth={idx === 0 ? 1200 : 640}
+                wrapperClassName="h-72 w-full sm:h-80"
+                className="h-full w-full object-cover"
               />
             </div>
           ))}
@@ -214,12 +215,14 @@ export default function HotelDetails() {
               )}
             </section>
 
-            <ReviewSection
-              targetType="Hotel"
-              targetId={hotel._id}
-              initialReviews={reviews}
-              onUpdated={load}
-            />
+            <LazySection minHeight="220px">
+              <ReviewSection
+                targetType="Hotel"
+                targetId={hotel._id}
+                initialReviews={reviews}
+                onUpdated={refetch}
+              />
+            </LazySection>
           </div>
 
           <aside className="space-y-5 lg:col-span-4">

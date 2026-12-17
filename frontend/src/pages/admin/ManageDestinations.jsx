@@ -6,6 +6,7 @@ import { destinationService } from '../../services/destinationService';
 import { uploadService } from '../../services/uploadService';
 import { DESTINATION_CATEGORIES, SRI_LANKA_PROVINCES } from '../../utils/constants';
 import Loader from '../../components/common/Loader';
+import LazyImage from '../../components/common/LazyImage';
 import Modal from '../../components/common/Modal';
 import EmptyState from '../../components/common/EmptyState';
 
@@ -199,10 +200,12 @@ export default function ManageDestinations() {
                 <tr key={d._id} className="hover:bg-ivory-100/60">
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-3">
-                      <img
+                      <LazyImage
                         src={d.mainImage?.url}
                         alt={d.name}
-                        className="h-10 w-14 rounded-lg object-cover"
+                        maxWidth={160}
+                        wrapperClassName="h-10 w-14 shrink-0 rounded-lg"
+                        className="h-full w-full object-cover"
                       />
                       <div>
                         <p className="font-bold text-forest-800">{d.name}</p>
@@ -351,7 +354,13 @@ export default function ManageDestinations() {
               </label>
             </div>
             {mainImageUrl && (
-              <img src={mainImageUrl} alt="Preview" className="h-24 w-40 rounded-xl object-cover" />
+              <LazyImage
+                src={mainImageUrl}
+                alt="Preview"
+                maxWidth={320}
+                wrapperClassName="h-24 w-40 rounded-xl"
+                className="h-full w-full object-cover"
+              />
             )}
           </div>
 

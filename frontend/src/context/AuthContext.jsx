@@ -1,5 +1,5 @@
 import { createContext, useCallback, useEffect, useState } from 'react';
-import { AUTH_TOKEN_KEY } from '../services/api';
+import { AUTH_TOKEN_KEY, clearAllApiCache } from '../services/api';
 import { authService } from '../services/authService';
 
 export const AuthContext = createContext(null);
@@ -70,6 +70,7 @@ export function AuthProvider({ children }) {
       await authService.logout();
     } finally {
       localStorage.removeItem(AUTH_TOKEN_KEY);
+      clearAllApiCache();
       setUser(null);
       setRoleSummary({});
     }
